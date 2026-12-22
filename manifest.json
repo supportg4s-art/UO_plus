@@ -1,40 +1,46 @@
 {
-  "name": "UO+",
-  "version": 80,
-  "released": "2026-12-22",
-  "notes": "Новый лесной вид окон: рамы из корней с плющом, деревянные кнопки с эффектом нажатия, новый рюкзак, сундук, компас, экран создания персонажа",
-  "files": [
-    {
-      "path": "UOPlus.dll",
-      "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus.dll",
-      "size": 2100736,
-      "sha256": "683429e1e037a5464016f2b2b8a6e79e078d99a071f87651236b3ae7523fce5f"
-    },
-    {
-      "path": "zlib1.dll",
-      "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus.dll",
-      "size": 2100736,
-      "sha256": "683429e1e037a5464016f2b2b8a6e79e078d99a071f87651236b3ae7523fce5f",
-      "only_if_ours": true
-    },
-    {
-      "path": "verdata.mul",
-      "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata.mul",
-      "size": 27684340,
-      "sha256": "d5617dda6cd64a84a63221a3b4822ef98bd50abd077e9e1d06416feca562c614"
-    },
-    {
-      "path": "UOPlus_Play.exe",
-      "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus_Play.exe",
-      "size": 1023593,
-      "sha256": "d8d9720c4e70d855c9967a6e38a4371277e3770592c08f3a86e72d058097969c"
-    },
-    {
-      "path": "verdata_nopenki.mul",
-      "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata_nopenki.mul",
-      "size": 27586132,
-      "sha256": "a740f8e13647bfad321f6500266a2ebc673304fcf55387683623af37038800bd",
-      "option": "nopenki"
-    }
-  ]
+ "name": "UO+",
+ "version": 80,
+ "released": "2026-12-22",
+ "notes": "Новый лесной вид: рамы из корней с плющом, деревянные кнопки с эффектом нажатия, рюкзак, сундук, компас, экран создания персонажа. В том же стиле — окна UO+ (клавиши, команды) и лаунчер; выключается в настройках лаунчера",
+ "files": [
+  {
+   "path": "UOPlus.dll",
+   "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus.dll",
+   "size": 2129920,
+   "sha256": "acdf6dbde9263c82ee61810e620993780448085c0ca0b6a3b180f44d57c83bb3"
+  },
+  {
+   "path": "UOPlus_skin.dll",
+   "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus_skin.dll",
+   "size": 912896,
+   "sha256": "2a08aa4cd06f269f60dedbe18db670cb0218760a197d9aeb6557636f89b1fcb5"
+  },
+  {
+   "path": "zlib1.dll",
+   "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus.dll",
+   "size": 2129920,
+   "sha256": "acdf6dbde9263c82ee61810e620993780448085c0ca0b6a3b180f44d57c83bb3",
+   "only_if_ours": true
+  },
+  {
+   "path": "verdata.mul",
+   "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata.mul",
+   "size": 27684340,
+   "sha256": "d5617dda6cd64a84a63221a3b4822ef98bd50abd077e9e1d06416feca562c614"
+  },
+  {
+   "path": "UOPlus_Play.exe",
+   "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus_Play.exe",
+   "size": 1304576,
+   "sha256": "45611067a902c74690da77ac30a6aef214000a99f51f6140727e3ab7ac8e64e3"
+  },
+  {
+   "path": "verdata_nopenki.mul",
+   "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata_nopenki.mul",
+   "size": 27586132,
+   "sha256": "a740f8e13647bfad321f6500266a2ebc673304fcf55387683623af37038800bd",
+   "option": "nopenki"
+  }
+ ]
 }

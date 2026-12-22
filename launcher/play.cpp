@@ -10,6 +10,7 @@
 #include <vector>
 #include <algorithm>
 #include <cstdio>
+#include "skin.h"
 
 static const wchar_t *MANIFEST_URL = L"https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/manifest.json";
 static const wchar_t *TITLE = L"UO+ — Age of Power";
@@ -229,6 +230,11 @@ static DWORD WINAPI update_thread(LPVOID) {
     if (!http_get(mu, &raw, nullptr, 0)) { log(L"Нет связи с сервером обновлений — играем на том, что есть."); PostMessageW(g_wnd, WM_APP_DONE, 0, 0); return 0; }
     Manifest m;
     if (!parse_manifest(std::string(raw.begin(), raw.end()), m)) { log(L"Список обновлений повреждён — пропускаю."); PostMessageW(g_wnd, WM_APP_DONE, 0, 0); return 0; }
+    if (local_version() > m.version) {   // стоит сборка новее опубликованной (проверка перед выпуском) — не откатывать
+        log(L"Версия " + std::to_wstring(local_version()) + L" — новее, чем на сервере (" + std::to_wstring(m.version) + L"). Обновлять нечего.");
+        PostMessageW(g_wnd, WM_APP_DONE, 1, 0);
+        return 0;
+    }
     std::vector<MFile> need;
     for (auto &f : m.files) {
         std::wstring t = target_of(f.path);
@@ -424,6 +430,7 @@ static Opt g_opts[] = {
     {2, L"map", L"rotate", 1, L"Карта повёрнута как в игре", nullptr},
     {2, L"grid", L"button", 1, L"Значок # (сетка) в сумках", nullptr},
     {2, L"ui", L"options_button", 1, L"Кнопка «Опции» открывает окно UO+", nullptr},
+    {2, L"ui", L"skin", 1, L"Лесное оформление окон UO+ и лаунчера", nullptr},   // владелец 2026-12-22
     {3, L"timers", L"bandage", 0, L"Полоска бинта", nullptr},
     {3, L"timers", L"potion", 0, L"Полоска банки", nullptr},
     {3, L"timers", L"cast", 0, L"Полоска своего каста", nullptr},
@@ -530,6 +537,7 @@ static void settings_build(HINSTANCE hi) {
     SendMessageW(n, WM_SETFONT, (WPARAM)f, TRUE);
     HWND ok = CreateWindowW(L"BUTTON", L"Сохранить", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON | WS_TABSTOP, 318, 348, 100, 30, g_set, (HMENU)IDS_OK, hi, nullptr);
     HWND cn = CreateWindowW(L"BUTTON", L"Отмена", WS_CHILD | WS_VISIBLE | WS_TABSTOP, 424, 348, 86, 30, g_set, (HMENU)IDS_CANCEL, hi, nullptr);
+    SetPropW(ok, L"uosk_tone", (HANDLE)1);
     SendMessageW(ok, WM_SETFONT, (WPARAM)f, TRUE); SendMessageW(cn, WM_SETFONT, (WPARAM)f, TRUE);
     set_tab(0);
 }
@@ -646,23 +654,29 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, PWSTR cmdline, int) {
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW); wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
     wc.hIcon = LoadIconW(hi, MAKEINTRESOURCEW(1));
     RegisterClassW(&wc);
+    static const skin::Root roots[] = {{L"UOPlusPlay", true}, {L"UOPlusSettings", true}};
+    if (ini_int(L"ui", L"skin", 1)) skin::install(hi, roots, 2);   // лесной вид, как у окон в игре
+    RECT want = {0, 0, 580, 452};
+    AdjustWindowRect(&want, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
     g_wnd = CreateWindowW(L"UOPlusPlay", TITLE, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT,
-                          560, 360, nullptr, nullptr, hi, nullptr);
+                          want.right - want.left, want.bottom - want.top, nullptr, nullptr, hi, nullptr);
     HFONT font = CreateFontW(-15, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     HFONT big = CreateFontW(-22, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    HWND t = CreateWindowW(L"STATIC", L"UO+ для Age of Power", WS_CHILD | WS_VISIBLE, 16, 12, 400, 30, g_wnd, nullptr, hi, nullptr);
+    HWND t = CreateWindowW(L"STATIC", L"UO+ для Age of Power", WS_CHILD | WS_VISIBLE, 16, 12, 548, 180, g_wnd, nullptr, hi, nullptr);
     SendMessageW(t, WM_SETFONT, (WPARAM)big, TRUE);
+    SetPropW(t, L"uosk_pic", (HANDLE)skin::T_BANNER);   // картинка с экрана входа; без оформления остаётся надпись
     int v = local_version();
     g_ver = CreateWindowW(L"STATIC", v ? (L"Установлена версия UO+: " + std::to_wstring(v)).c_str() : L"Версия UO+: неизвестна",
-                          WS_CHILD | WS_VISIBLE, 16, 44, 400, 20, g_wnd, nullptr, hi, nullptr);
+                          WS_CHILD | WS_VISIBLE, 18, 200, 540, 20, g_wnd, nullptr, hi, nullptr);
     g_log = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
-                            16, 70, 512, 160, g_wnd, nullptr, hi, nullptr);
-    g_prog = CreateWindowW(PROGRESS_CLASSW, L"", WS_CHILD | WS_VISIBLE, 16, 238, 512, 14, g_wnd, nullptr, hi, nullptr);
+                            18, 226, 544, 134, g_wnd, nullptr, hi, nullptr);
+    g_prog = CreateWindowW(PROGRESS_CLASSW, L"", WS_CHILD | WS_VISIBLE, 16, 370, 548, 16, g_wnd, nullptr, hi, nullptr);
     SendMessageW(g_prog, PBM_SETRANGE32, 0, 1000);
-    g_play = CreateWindowW(L"BUTTON", L"Играть", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON, 16, 264, 140, 40, g_wnd, (HMENU)ID_PLAY, hi, nullptr);
-    g_check = CreateWindowW(L"BUTTON", L"Проверить обновления", WS_CHILD | WS_VISIBLE, 162, 264, 176, 40, g_wnd, (HMENU)ID_CHECK, hi, nullptr);
-    HWND sb = CreateWindowW(L"BUTTON", L"Настройки", WS_CHILD | WS_VISIBLE, 344, 264, 92, 40, g_wnd, (HMENU)ID_SETTINGS, hi, nullptr);
-    HWND fb = CreateWindowW(L"BUTTON", L"Папка игры", WS_CHILD | WS_VISIBLE, 442, 264, 86, 40, g_wnd, (HMENU)ID_FOLDER, hi, nullptr);
+    g_play = CreateWindowW(L"BUTTON", L"Играть", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON, 16, 396, 170, 44, g_wnd, (HMENU)ID_PLAY, hi, nullptr);
+    g_check = CreateWindowW(L"BUTTON", L"Проверить обновления", WS_CHILD | WS_VISIBLE, 194, 396, 178, 44, g_wnd, (HMENU)ID_CHECK, hi, nullptr);
+    HWND sb = CreateWindowW(L"BUTTON", L"Настройки", WS_CHILD | WS_VISIBLE, 380, 396, 88, 44, g_wnd, (HMENU)ID_SETTINGS, hi, nullptr);
+    HWND fb = CreateWindowW(L"BUTTON", L"Папка игры", WS_CHILD | WS_VISIBLE, 476, 396, 88, 44, g_wnd, (HMENU)ID_FOLDER, hi, nullptr);
+    SetPropW(g_play, L"uosk_tone", (HANDLE)1);
     for (HWND w : {g_ver, g_log, g_play, g_check, sb, fb}) SendMessageW(w, WM_SETFONT, (WPARAM)font, TRUE);
     ShowWindow(g_wnd, SW_SHOW);
     start_update();

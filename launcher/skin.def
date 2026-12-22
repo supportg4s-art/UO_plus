@@ -1,0 +1,3 @@
+LIBRARY UOPlus_skin
+EXPORTS
+ skin_start @1 NONAME

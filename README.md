@@ -20,6 +20,7 @@ UO+ — дополнение к старому клиенту Ultima Online 3.0 
 
 - `tools/verdata_gumps.py` — разобрать verdata/patchdata на картинки гампов (PNG) и собрать обратно.
 - `tools/uoplus_grid_gen.py` — собрать verdata UO+ с картинками сетки.
+- `tools/patch_skin_loader.py` — вписать в `UOPlus.dll` подгрузку `UOPlus_skin.dll` (лесной вид окон UO+).
 
 В репозитории нет и не должно быть логинов, паролей, `injection.xml`, `uo.cfg` и других личных настроек.
 
@@ -29,8 +30,7 @@ UO+ — дополнение к старому клиенту Ultima Online 3.0 
 кнопка «Играть» запускает клиент в размере окна из `uoplus.ini` (`[launch] size`). `UOPlus_Play.exe /play` — сразу играть
 без окна. Кнопка «Настройки» (или `UOPlus_Play.exe /settings`) — вкладки Видео / Игра / Интерфейс / Полоски / Лут: пишет `uoplus.ini` и `ddraw.ini`, включает/выключает cnc-ddraw (`ddraw.dll(.off)`), пеньки — `[launch] penki=0` подключает `verdata_nopenki.mul` через `[files] verdata.mul` (если там своя verdata — не трогает). Если папка игры в реестре (`ExePath`) без файлов игры — прописывает свою (просит права администратора). Журнал — `uoplus_launcher.log`.
 
-После каждой пересборки `files/verdata.mul` пересобрать и вариант без пеньков: `python tools/verdata_gumps.py drop files/verdata.mul files/penki/patchdata.mul files/verdata_nopenki.mul`. Сборка: `i686-w64-mingw32-windres play.rc -O coff -o play_res.o` и
-`i686-w64-mingw32-g++ -std=c++17 -O2 -municode -mwindows -static -o UOPlus_Play.exe play.cpp play_res.o -lwinhttp -lbcrypt -lcomctl32 -lshell32 -ladvapi32 -lgdi32 -luser32`.
+После каждой пересборки `files/verdata.mul` пересобрать и вариант без пеньков: `python tools/verdata_gumps.py drop files/verdata.mul files/penki/patchdata.mul files/verdata_nopenki.mul`. Сборка лаунчера и `UOPlus_skin.dll`: `launcher/build.sh`. Вид окон — `launcher/skin.h` и картинки `launcher/art`; выключается `[ui] skin=0`.
 
 ## Новая версия
 
