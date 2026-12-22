@@ -30,16 +30,16 @@ static bool load_subclass() {
     p_rem = (decltype(p_rem))(void *)GetProcAddress(m, (LPCSTR)412); p_def = (decltype(p_def))(void *)GetProcAddress(m, (LPCSTR)413);
     return p_set && p_get && p_rem && p_def;
 }
-enum { T_WOOD, T_DARK, T_PAPER, T_FRAME, T_BTN, T_TAB, T_CHECK, T_CAP, T_TITLE, T_BANNER, T_LOGO, T_N };
+enum { T_WOOD, T_DARK, T_PAPER, T_FRAME, T_BTN, T_TAB, T_CHECK, T_CAP, T_TITLE, T_BANNER, T_LOGO, T_N, T_FRAME2 = T_N, T_SLOT, T_ALL };   // FRAME2 и SLOT делаются из FRAME и DARK при запуске
 struct Tex { HBITMAP bmp = nullptr; HDC dc = nullptr; int w = 0, h = 0; BYTE *px = nullptr; };
-static Tex g_t[T_N];
+static Tex g_t[T_ALL];
 static HINSTANCE g_res;
 static bool g_ready, g_failed;
 static HFONT g_ftitle;
 static HBRUSH g_br_paper;
 static const COLORREF INK = RGB(58, 30, 12), CREAM = RGB(250, 240, 214), GREYTXT = RGB(118, 92, 66), PAPER = RGB(218, 196, 149);
 static const int CORNER = 72, MID = 480, FT = 17, CAPH = 30;   // углы и повтор рамы; толщина рамы; высота строки заголовка
-struct Root { const wchar_t *cls; bool body; };                 // body=false — окно рисует себя само, берём только раму
+struct Root { const wchar_t *cls; bool body; bool lite = false; };                 // body=false — окно рисует себя само, берём только раму
 static const Root *g_roots; static int g_nroots;
 
 static bool load_tex(Tex &t, int id) {
@@ -62,6 +62,16 @@ static bool load_tex(Tex &t, int id) {
     delete b; st->Release();
     return ok;
 }
+static bool blank(Tex &t, int w, int h) {
+    BITMAPINFO bi = {}; bi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB}; t.w = w; t.h = h;
+    t.bmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, (void **)&t.px, nullptr, 0); if (!t.bmp) return false; t.dc = CreateCompatibleDC(nullptr); SelectObject(t.dc, t.bmp); return true;
+}
+static bool make_small() {   // рама вдвое тоньше (карта, сетка) и тёмная ячейка
+    Tex &f = g_t[T_FRAME], &g = g_t[T_FRAME2], &k = g_t[T_DARK], &c = g_t[T_SLOT]; if (!blank(g, f.w / 2, f.h / 2) || !blank(c, k.w, k.h)) return false;
+    for (int y = 0; y < g.h; y++) for (int x = 0; x < g.w; x++) for (int i = 0; i < 4; i++) { BYTE *p = f.px + (y * 2 * f.w + x * 2) * 4 + i; g.px[(y * g.w + x) * 4 + i] = (p[0] + p[4] + p[f.w * 4] + p[f.w * 4 + 4] + 2) / 4; }
+    for (int i = 0; i < c.w * c.h * 4; i++) c.px[i] = k.px[i] * 52 / 100; 
+    return true;
+}
 static bool ready() {
     if (g_ready) return true;
     if (g_failed) return false;
@@ -70,6 +80,7 @@ static bool ready() {
     ULONG_PTR tok; Gdiplus::GdiplusStartupInput in;
     if (Gdiplus::GdiplusStartup(&tok, &in, nullptr) != Gdiplus::Ok) return false;
     for (int i = 0; i < T_N; i++) if (!load_tex(g_t[i], IDR_SKIN0 + i) && i < T_BANNER) return false;
+    if (!make_small()) return false;
     g_ftitle = CreateFontW(-14, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Georgia");
     g_br_paper = CreatePatternBrush(g_t[T_PAPER].bmp);
     g_failed = false; return g_ready = true;
@@ -350,21 +361,32 @@ static LRESULT CALLBACK list_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR
     return DefSubclassProc(h, m, wp, lp);
 }
 // ---------------------------------------------------------------- окно целиком
-struct Win { bool body, act = true, minbox = false; int hot = 0, down = 0; };
-static void nc_sizes(HWND h, RECT &m) { m = {FT, FT + CAPH, FT, FT}; }
-static RECT cap_btn(HWND h, int i) { RECT w; GetWindowRect(h, &w); int x = w.right - w.left - FT - 6 - 21 * (i + 1) - 4 * i, y = FT + (CAPH - 21) / 2; return {x, y, x + 21, y + 21}; }
+struct Win { bool body, act = true, minbox = false, lite = false; int hot = 0, down = 0; };
+static const int FT2 = 9, CAPH2 = 25;   // тонкая рама: карта и сетка
+static bool is_lite(HWND h) { const Root *r = root_of(h); return r && r->lite; }
+static bool has_cap(HWND h) { return (GetWindowLongW(h, GWL_STYLE) & WS_CAPTION) == WS_CAPTION; }
+static void nc_sizes(HWND h, RECT &m) { if (is_lite(h)) m = {FT2, FT2 + (has_cap(h) ? CAPH2 : 0), FT2, FT2}; else m = {FT, FT + CAPH, FT, FT}; }
+static RECT cap_btn(HWND h, int i) { RECT w; GetWindowRect(h, &w); bool l = is_lite(h); if (l && !has_cap(h)) return {-1, -1, -1, -1}; int f = l ? FT2 : FT, c = l ? CAPH2 : CAPH, x = w.right - w.left - f - (l ? 3 : 6) - 21 * (i + 1) - 4 * i, y = f + (c - 21) / 2; return {x, y, x + 21, y + 21}; }
 static int cap_hit(HWND h, Win *q, POINT p) { RECT w; GetWindowRect(h, &w); p.x -= w.left; p.y -= w.top; for (int i = 0; i < (q->minbox ? 2 : 1); i++) { RECT r = cap_btn(h, i); if (PtInRect(&r, p)) return i + 1; } return 0; }
-static void frame_paint(HDC d, int w, int h) {   // рама поверх: углы и повторяющиеся стороны
-    const int F = CORNER * 2 + MID; int cx = min(CORNER, w / 2), cy = min(CORNER, h / 2), TK = 34;
-    auto H = [&](int sy, int y) { for (int x = cx, s = 0; x < w - cx;) { int n = min(MID - s, w - cx - x); ablend(d, x, y, n, TK, T_FRAME, CORNER + s, sy); x += n; s = 0; } };
-    auto V = [&](int sx, int x) { for (int y = cy; y < h - cy;) { int n = min(MID, h - cy - y); ablend(d, x, y, TK, n, T_FRAME, sx, CORNER); y += n; } };
+static void frame_paint(HDC d, int w, int h, bool lite = false) {   // рама поверх: углы и повторяющиеся стороны
+    const int dv = lite ? 2 : 1, T = lite ? T_FRAME2 : T_FRAME, CN = CORNER / dv, MD = MID / dv, F = CN * 2 + MD, TK = 34 / dv; int cx = min(CN, w / 2), cy = min(CN, h / 2);
+    auto H = [&](int sy, int y) { for (int x = cx; x < w - cx;) { int n = min(MD, w - cx - x); ablend(d, x, y, n, TK, T, CN, sy); x += n; } };
+    auto V = [&](int sx, int x) { for (int y = cy; y < h - cy;) { int n = min(MD, h - cy - y); ablend(d, x, y, TK, n, T, sx, CN); y += n; } };
     H(0, 0); H(F - TK, h - TK); V(0, 0); V(F - TK, w - TK);
-    ablend(d, 0, 0, cx, cy, T_FRAME, 0, 0); ablend(d, w - cx, 0, cx, cy, T_FRAME, F - cx, 0); ablend(d, 0, h - cy, cx, cy, T_FRAME, 0, F - cy); ablend(d, w - cx, h - cy, cx, cy, T_FRAME, F - cx, F - cy);
+    ablend(d, 0, 0, cx, cy, T, 0, 0); ablend(d, w - cx, 0, cx, cy, T, F - cx, 0); ablend(d, 0, h - cy, cx, cy, T, 0, F - cy); ablend(d, w - cx, h - cy, cx, cy, T, F - cx, F - cy);
 }
 static void nc_paint(HWND h, Win *q) {
     HDC dc = GetWindowDC(h); if (!dc) return; RECT w; GetWindowRect(h, &w); OffsetRect(&w, -w.left, -w.top); RECT m; nc_sizes(h, m);
     ExcludeClipRect(dc, m.left, m.top, w.right - m.right, w.bottom - m.bottom);
-    {
+    if (q->lite) {
+        HDC mem = CreateCompatibleDC(dc); HBITMAP bm = CreateCompatibleBitmap(dc, w.right, w.bottom); HGDIOBJ o = SelectObject(mem, bm); tile(mem, w, T_DARK, 0, 0);
+        if (has_cap(h)) {
+            RECT b = cap_btn(h, 0), t = {FT2 + 12, FT2, b.left - 4, FT2 + CAPH2 - 1}; SelectObject(mem, g_ftitle); text(mem, wtext(h).c_str(), t, RGB(250, 232, 190), RGB(14, 7, 2), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, true);
+            ablend(mem, b.left, b.top, 21, 21, T_CAP, (q->down == 1 && q->hot == 1 ? 1 : q->hot == 1 ? 2 : 0) * 21, 0);
+        }
+        RECT e = {m.left - 1, m.top - 1, w.right - m.right + 1, w.bottom - m.bottom + 1}; HBRUSH br = CreateSolidBrush(RGB(120, 82, 46)); FrameRect(mem, &e, br); DeleteObject(br);
+        frame_paint(mem, w.right, w.bottom, true); BitBlt(dc, 0, 0, w.right, w.bottom, mem, 0, 0, SRCCOPY); SelectObject(mem, o); DeleteObject(bm); DeleteDC(mem);
+    } else {
         HDC mem = CreateCompatibleDC(dc); HBITMAP bm = CreateCompatibleBitmap(dc, w.right, w.bottom); HGDIOBJ o = SelectObject(mem, bm);
         tile(mem, w, T_WOOD, m.left, m.top); RECT c = {FT - 4, FT - 4, w.right - FT + 4, FT + CAPH}; tile(mem, c, T_DARK, 0, 0);
         RECT ln = {FT - 4, FT + CAPH - 2, w.right - FT + 4, FT + CAPH - 1}; HBRUSH b1 = CreateSolidBrush(RGB(20, 12, 6)), b2 = CreateSolidBrush(RGB(214, 164, 116)); FillRect(mem, &ln, b1); OffsetRect(&ln, 0, 1); FillRect(mem, &ln, b2); DeleteObject(b1); DeleteObject(b2);
@@ -380,12 +402,12 @@ static void nc_paint(HWND h, Win *q) {
     ReleaseDC(h, dc);
 }
 static void shape(HWND h) {   // форма окна по раме: рваный край, листья
-    RECT w; GetWindowRect(h, &w); int W = w.right - w.left, H = w.bottom - w.top; if (W < 80 || H < 80) return;
+    RECT w; GetWindowRect(h, &w); int W = w.right - w.left, H = w.bottom - w.top; bool lite = is_lite(h); if (W < 80 || H < 80) return;
     BITMAPINFO bi = {}; bi.bmiHeader = {sizeof(BITMAPINFOHEADER), W, -H, 1, 32, BI_RGB}; BYTE *px; HDC d = CreateCompatibleDC(nullptr); HBITMAP b = CreateDIBSection(d, &bi, DIB_RGB_COLORS, (void **)&px, nullptr, 0); if (!b) { DeleteDC(d); return; }
-    HGDIOBJ o = SelectObject(d, b); frame_paint(d, W, H); GdiFlush();
-    HRGN rg = CreateRectRgn(8, 8, W - 8, H - 8); std::vector<RECT> rs;
+    HGDIOBJ o = SelectObject(d, b); frame_paint(d, W, H, lite); GdiFlush(); const int INS = lite ? 4 : 8;
+    HRGN rg = CreateRectRgn(INS, INS, W - INS, H - INS); std::vector<RECT> rs;
     auto on = [&](int x, int y) { return px[(y * W + x) * 4 + 3] > 127; };
-    for (int y = 0; y < H; y++) { bool mid = y >= 8 && y < H - 8; for (int x = 0; x < W;) { if (mid && x == 8) { x = W - 8; continue; } if (!on(x, y)) { x++; continue; } int s = x; while (x < W && !(mid && x == 8) && on(x, y)) x++; rs.push_back({s, y, x, y + 1}); } }
+    for (int y = 0; y < H; y++) { bool mid = y >= INS && y < H - INS; for (int x = 0; x < W;) { if (mid && x == INS) { x = W - INS; continue; } if (!on(x, y)) { x++; continue; } int s = x; while (x < W && !(mid && x == INS) && on(x, y)) x++; rs.push_back({s, y, x, y + 1}); } }
     for (size_t i = 0; i < rs.size(); i += 1500) { size_t n = min<size_t>(1500, rs.size() - i); std::vector<BYTE> buf(sizeof(RGNDATAHEADER) + n * sizeof(RECT)); RGNDATA *rd = (RGNDATA *)buf.data(); rd->rdh = {sizeof(RGNDATAHEADER), RDH_RECTANGLES, (DWORD)n, (DWORD)(n * sizeof(RECT)), {0, 0, W, H}}; memcpy(rd->Buffer, &rs[i], n * sizeof(RECT)); if (HRGN r2 = ExtCreateRegion(nullptr, (DWORD)buf.size(), rd)) { CombineRgn(rg, rg, r2, RGN_OR); DeleteObject(r2); } }
     SelectObject(d, o); DeleteObject(b); DeleteDC(d); SetWindowRgn(h, rg, TRUE);
 }
@@ -402,15 +424,16 @@ static LRESULT CALLBACK win_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR,
     case WM_NCACTIVATE: q->act = wp; if (IsIconic(h)) break; nc_paint(h, q); return TRUE;
     case 0xAE: case 0xAF: return 0;   // WM_NCUAHDRAWCAPTION / DRAWFRAME: темы Windows рисуют заголовок в обход
     case WM_SETTEXT: { LONG s = GetWindowLongW(h, GWL_STYLE); SetWindowLongW(h, GWL_STYLE, s & ~WS_VISIBLE); LRESULT r = DefSubclassProc(h, m, wp, lp); SetWindowLongW(h, GWL_STYLE, s); nc_paint(h, q); return r; }
-    case WM_NCHITTEST: { POINT p = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}; if (int c = cap_hit(h, q, p)) return c == 1 ? HTCLOSE : HTMINBUTTON; RECT w; GetWindowRect(h, &w); bool sz = GetWindowLongW(h, GWL_STYLE) & WS_THICKFRAME;
+    case WM_NCHITTEST: { POINT p = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}; if (q->lite) { RECT c; GetClientRect(h, &c); MapWindowPoints(h, nullptr, (POINT *)&c, 2); if (PtInRect(&c, p)) return DefSubclassProc(h, m, wp, lp); } if (int c = cap_hit(h, q, p)) return c == 1 ? HTCLOSE : HTMINBUTTON; RECT w; GetWindowRect(h, &w); bool sz = GetWindowLongW(h, GWL_STYLE) & WS_THICKFRAME;
         if (sz) { bool l = p.x < w.left + 10, r = p.x >= w.right - 10, t = p.y < w.top + 8, b = p.y >= w.bottom - 10; if (t) return l ? HTTOPLEFT : r ? HTTOPRIGHT : HTTOP; if (b) return l ? HTBOTTOMLEFT : r ? HTBOTTOMRIGHT : HTBOTTOM; if (l) return HTLEFT; if (r) return HTRIGHT; }
-        if (p.y < w.top + FT + CAPH) return HTCAPTION; RECT c; GetClientRect(h, &c); MapWindowPoints(h, nullptr, (POINT *)&c, 2); return PtInRect(&c, p) ? HTCLIENT : HTBORDER; }
+        { RECT k; nc_sizes(h, k); if (p.y < w.top + k.top) return HTCAPTION; } RECT c; GetClientRect(h, &c); MapWindowPoints(h, nullptr, (POINT *)&c, 2); return PtInRect(&c, p) ? HTCLIENT : HTBORDER; }
     case WM_NCMOUSEMOVE: { POINT p = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}; int c = cap_hit(h, q, p); if (c != q->hot) { q->hot = c; nc_paint(h, q); TRACKMOUSEEVENT t = {sizeof t, TME_LEAVE | TME_NONCLIENT, h, 0}; TrackMouseEvent(&t); } if (c) return 0; break; }
     case WM_NCMOUSELEAVE: if (q->hot) { q->hot = 0; nc_paint(h, q); } break;
     case WM_NCLBUTTONDOWN: if (wp == HTCLOSE || wp == HTMINBUTTON) { q->down = wp == HTCLOSE ? 1 : 2; q->hot = q->down; nc_paint(h, q); SetCapture(h); return 0; } break;
     case WM_MOUSEMOVE: if (q->down) { POINT p; GetCursorPos(&p); int c = cap_hit(h, q, p); if (c != q->hot) { q->hot = c; nc_paint(h, q); } return 0; } break;
     case WM_CAPTURECHANGED: if (q->down) { q->down = 0; nc_paint(h, q); } break;
-    case WM_LBUTTONUP: if (q->down) { POINT p; GetCursorPos(&p); int d = q->down; bool ok = cap_hit(h, q, p) == d; q->down = 0; q->hot = 0; ReleaseCapture(); nc_paint(h, q); if (ok) PostMessageW(h, WM_SYSCOMMAND, d == 1 ? SC_CLOSE : SC_MINIMIZE, 0); return 0; } break;
+    case WM_NCLBUTTONUP: case WM_LBUTTONUP: if (q->down) {   // быстрый щелчок: отпускание приходит ещё как NC
+         POINT p; GetCursorPos(&p); int d = q->down; bool ok = cap_hit(h, q, p) == d; q->down = 0; q->hot = 0; ReleaseCapture(); nc_paint(h, q); if (ok) PostMessageW(h, WM_SYSCOMMAND, d == 1 ? SC_CLOSE : SC_MINIMIZE, 0); return 0; } break;
     case WM_SIZE: { LRESULT r = DefSubclassProc(h, m, wp, lp); if (wp != SIZE_MINIMIZED) { shape(h); InvalidateRect(h, nullptr, TRUE); } return r; }
     case WM_GETMINMAXINFO: { LRESULT r = DefSubclassProc(h, m, wp, lp); return r; }
     case WM_ERASEBKGND: if (!q->body) break; { HDC d = (HDC)wp; RECT r; GetClientRect(h, &r); tile(d, r, T_WOOD, 0, 0); for (HWND c = GetWindow(h, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) box_child(h, c, d); return 1; }
@@ -436,11 +459,16 @@ static void skin_child(HWND h) {
     SetPropW(h, L"uosk", (HANDLE)1); InvalidateRect(h, nullptr, TRUE);
 }
 static BOOL CALLBACK each_child(HWND h, LPARAM) { skin_child(h); return TRUE; }
+static void lite_window(HWND h) {   // окно со своим рисованием: снаружи тот же размер, внутри место под тонкую раму
+    Win *q = new Win; q->body = false; q->lite = true; SetWindowSubclass(h, win_proc, 1, (DWORD_PTR)q);
+    SetWindowPos(h, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED); shape(h); RedrawWindow(h, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME);
+}
 static void skin_window(HWND h, const Root *r) {
     if (GetPropW(h, L"uosk") || !ready()) return;
     SetPropW(h, L"uosk", (HANDLE)1);
     if (HMODULE u = LoadLibraryW(L"uxtheme.dll")) { typedef HRESULT(WINAPI * F)(HWND, LPCWSTR, LPCWSTR); if (F f = (F)(void *)GetProcAddress(u, "SetWindowTheme")) f(h, L"", L""); }
     if (HMODULE u = LoadLibraryW(L"dwmapi.dll")) { typedef HRESULT(WINAPI * F)(HWND, DWORD, LPCVOID, DWORD); if (F f = (F)(void *)GetProcAddress(u, "DwmSetWindowAttribute")) { int p = 1; f(h, 2, &p, sizeof p); p = 1; f(h, 33, &p, sizeof p); } }   // рамку рисуем сами, без скруглений Windows 11
+    if (r->lite) { lite_window(h); return; }
     RECT c, w, k; GetClientRect(h, &c); GetWindowRect(h, &w); nc_sizes(h, k); Win *q = new Win; q->body = r->body; q->minbox = GetWindowLongW(h, GWL_STYLE) & WS_MINIMIZEBOX;
     SetWindowSubclass(h, win_proc, 1, (DWORD_PTR)q);
     int W = c.right + k.left + k.right, H = c.bottom + k.top + k.bottom, x = w.left - (W - (w.right - w.left)) / 2, y = w.top;   // внутри столько же места, сколько было
@@ -450,6 +478,30 @@ static void skin_window(HWND h, const Root *r) {
     RedrawWindow(h, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 static void menu_look(HMENU m) { if (!ready()) return; MENUINFO mi = {sizeof mi, MIM_BACKGROUND | MIM_APPLYTOSUBMENUS}; mi.hbrBack = g_br_paper; SetMenuInfo(m, &mi); }
+// Сетка, лут, панель запасов, таймеры и карта рисуют себя сами заливками известных цветов: по цвету понятно, что это, и вместо заливки ставится дерево.
+static COLORREF br_color(HBRUSH b) { LOGBRUSH l; return GetObjectW(b, sizeof l, &l) == sizeof l && l.lbStyle == BS_SOLID ? l.lbColor : CLR_INVALID; }
+static void solid(HDC d, const RECT &r, COLORREF c) { HBRUSH b = CreateSolidBrush(c); FillRect(d, &r, b); DeleteObject(b); }
+static void edge(HDC d, const RECT &r, COLORREF lt, COLORREF rb) { RECT a = {r.left, r.top, r.right, r.top + 1}; solid(d, a, lt); a = {r.left, r.top, r.left + 1, r.bottom}; solid(d, a, lt); a = {r.left, r.bottom - 1, r.right, r.bottom}; solid(d, a, rb); a = {r.right - 1, r.top, r.right, r.bottom}; solid(d, a, rb); }
+static bool own_fill(HDC d, const RECT &r, HBRUSH b) {
+    COLORREF c = br_color(b); int w = r.right - r.left, h = r.bottom - r.top; if (w <= 0 || h <= 0) return false;
+    switch (c) {
+    case 0x141618: case 0x151515: case 0x161a1c: if (!ready()) return false; tile(d, r, T_DARK, 0, 0); return true;                // фон панели и таймеров; сетки; строка карты
+    case 0x222222: if (!ready()) return false; if (w > h * 3 / 2) plate(d, r, T_BTN, 192, 48); else tile(d, r, T_SLOT, 0, 0); return true;   // кнопка; ячейка
+    case 0x18242a: if (!ready()) return false; { tile(d, r, T_DARK, 37, 19); RECT a = {r.left, r.top, r.right, r.top + 1}; solid(d, a, RGB(132, 92, 52)); a = {r.left, r.bottom - 1, r.right, r.bottom}; solid(d, a, RGB(24, 13, 6)); } return true;   // заголовок трупа
+    case 0x4a4a4a: if (!ready()) return false; solid(d, r, RGB(176, 122, 72)); return true;   // полоса прокрутки
+    }
+    return false;
+}
+static bool own_frame(HDC d, const RECT &r, HBRUSH b) {
+    COLORREF c = br_color(b); int w = r.right - r.left, h = r.bottom - r.top;
+    switch (c) {
+    case 0x4a4a4a: if (!ready()) return false; if (w <= h * 3 / 2) edge(d, r, RGB(24, 13, 6), RGB(146, 100, 56)); return true;   // ячейка — выемка; у кнопки край уже свой
+    case 0x2a2a2a: if (!ready()) return false; edge(d, r, RGB(30, 17, 9), RGB(72, 46, 26)); return true;
+    case 0x3c5a6e: if (!ready()) return false; {   // панель, таймеры: бронзовая кромка и плющ по углам
+        edge(d, r, RGB(20, 11, 5), RGB(20, 11, 5)); RECT q = {r.left + 1, r.top + 1, r.right - 1, r.bottom - 1}; edge(d, q, RGB(190, 134, 80), RGB(110, 72, 40)); int z = min(22, h * 2 / 3), F = g_t[T_FRAME2].w; ablend(d, r.left, r.top, z, z, T_FRAME2, 0, 0, 30, 30); ablend(d, r.right - z, r.top, z, z, T_FRAME2, F - 30, 0, 30, 30); ablend(d, r.left, r.bottom - z, z, z, T_FRAME2, 0, F - 30, 30, 30); ablend(d, r.right - z, r.bottom - z, z, z, T_FRAME2, F - 30, F - 30, 30, 30); } return true;
+    }
+    return false;
+}
 static HHOOK g_hook;
 static LRESULT CALLBACK hook(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {

@@ -1,45 +1,45 @@
 {
  "name": "UO+",
- "version": 81,
+ "version": 82,
  "released": "2026-12-22",
- "notes": "Исправлена ошибка «Entry Point Not Found» при открытии окна клавиш UO+ в игре",
+ "notes": "В лесном стиле — карта, сетка и окно лута, панель запасов, полоски таймеров. Доработаны тела персонажей (мужское и женское), цвет кожи прежний",
  "files": [
   {
    "path": "UOPlus.dll",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus.dll",
    "size": 2131456,
-   "sha256": "129d8a6581f5c76711f552454085acc4bd60618b6c957224029d92bdead0d942"
+   "sha256": "a1c7b75152fb8dd87584b068a7d615971fc30d54c35507bacaf312a74bcd8cb6"
   },
   {
    "path": "UOPlus_skin.dll",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus_skin.dll",
-   "size": 913408,
-   "sha256": "7accd0ec22a8b722657ec16d7aa7237a1cea28d5f2fccf9ea32b4a65b2fca1d0"
+   "size": 919040,
+   "sha256": "1204c201bcb13318d919d5d6af7e1fff58cbfb34bc9c02cde6f1a40110a05fc5"
   },
   {
    "path": "zlib1.dll",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus.dll",
    "size": 2131456,
-   "sha256": "129d8a6581f5c76711f552454085acc4bd60618b6c957224029d92bdead0d942",
+   "sha256": "a1c7b75152fb8dd87584b068a7d615971fc30d54c35507bacaf312a74bcd8cb6",
    "only_if_ours": true
   },
   {
    "path": "verdata.mul",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata.mul",
-   "size": 27684340,
-   "sha256": "d5617dda6cd64a84a63221a3b4822ef98bd50abd077e9e1d06416feca562c614"
+   "size": 27725008,
+   "sha256": "2a2f50665d5637ed218a9417c634eab5ca7f7ed3dec7eb0a5c4d59c83ad9ce54"
   },
   {
    "path": "UOPlus_Play.exe",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus_Play.exe",
-   "size": 1304576,
-   "sha256": "5e71998a60bbef5933b887d00cef76f673b7e0e57126c13c169ba9d2e0111c9d"
+   "size": 1308160,
+   "sha256": "471af36cd779414c577a9254348d0a00a4e7cdfa766c9f11165c510d09de7fbe"
   },
   {
    "path": "verdata_nopenki.mul",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata_nopenki.mul",
-   "size": 27586132,
-   "sha256": "a740f8e13647bfad321f6500266a2ebc673304fcf55387683623af37038800bd",
+   "size": 27626800,
+   "sha256": "7d03ab21892c1ed9073562269259c0ffa817675861e8ed749686e105a1d6e7be",
    "option": "nopenki"
   }
  ]

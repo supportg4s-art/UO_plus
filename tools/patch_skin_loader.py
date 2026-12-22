@@ -13,7 +13,9 @@ import pefile
 
 B = 0x6d380000   # ImageBase; адреса — из UOPlus.dll v70–v79
 SITES = {        # RVA инструкции (FF 15 / A1 / 8B 2D …): длина кода до адреса
-    'CreateWindowExW': [(0x6d3d733e - B, 1), (0x6d3d8377 - B, 2), (0x6d3d9456 - B, 2), (0x6d3e0249 - B, 2)],
+    'CreateWindowExW': [(0x6d3d733e - B, 1), (0x6d3d8377 - B, 2), (0x6d3d9456 - B, 2), (0x6d3e0249 - B, 2),
+                        (0x6d418d78 - B, 2), (0x6d41fb50 - B, 2)],   # сетка и карта (создаются уже в игре)
+    'CreateCompatibleDC': [(0x6d410a98 - B, 2), (0x6d4266d4 - B, 2)],   # первое рисование панели запасов и таймеров
     'TrackPopupMenu': [],   # заполняется поиском по коду
 }
 
@@ -38,7 +40,7 @@ def main(src, dst):
     P = lambda x: struct.pack('<I', x)
     ll, gp = P(base + imp['LoadLibraryW']), P(base + imp['GetProcAddress'])
     body, fix, slot = bytearray(256), [], {}
-    name_off = 192; nm = 'UOPlus_skin.dll'.encode('utf-16-le') + b'\0\0'; body[name_off:name_off + len(nm)] = nm
+    name_off = 208; nm = 'UOPlus_skin.dll'.encode('utf-16-le') + b'\0\0'; body[name_off:name_off + len(nm)] = nm
     for k, n in enumerate(fields):
         o = 16 + 64 * k; s = b''
         def ref(op, v):
