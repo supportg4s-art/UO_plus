@@ -1,8 +1,8 @@
 {
  "name": "UO+",
- "version": 80,
+ "version": 81,
  "released": "2026-12-22",
- "notes": "Новый лесной вид: рамы из корней с плющом, деревянные кнопки с эффектом нажатия, рюкзак, сундук, компас, экран создания персонажа. В том же стиле — окна UO+ (клавиши, команды) и лаунчер; выключается в настройках лаунчера. Готовые команды для вандов 1–5 в окне клавиш",
+ "notes": "Исправлена ошибка «Entry Point Not Found» при открытии окна клавиш UO+ в игре",
  "files": [
   {
    "path": "UOPlus.dll",
@@ -13,8 +13,8 @@
   {
    "path": "UOPlus_skin.dll",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus_skin.dll",
-   "size": 912896,
-   "sha256": "2a08aa4cd06f269f60dedbe18db670cb0218760a197d9aeb6557636f89b1fcb5"
+   "size": 913408,
+   "sha256": "7accd0ec22a8b722657ec16d7aa7237a1cea28d5f2fccf9ea32b4a65b2fca1d0"
   },
   {
    "path": "zlib1.dll",
@@ -33,7 +33,7 @@
    "path": "UOPlus_Play.exe",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus_Play.exe",
    "size": 1304576,
-   "sha256": "45611067a902c74690da77ac30a6aef214000a99f51f6140727e3ab7ac8e64e3"
+   "sha256": "5e71998a60bbef5933b887d00cef76f673b7e0e57126c13c169ba9d2e0111c9d"
   },
   {
    "path": "verdata_nopenki.mul",

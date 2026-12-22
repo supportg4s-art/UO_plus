@@ -14,6 +14,22 @@
 
 namespace skin {
 using std::min; using std::max;
+// Подмена процедур окон. В игре старая comctl32 (5.82, без манифеста): там эти функции есть только по номерам, по имени
+// DLL не загрузится («Entry Point Not Found», 2026-12-22). Номера 410–413 одинаковы в версиях 5.82 и 6.
+static BOOL (WINAPI *p_set)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR);
+static BOOL (WINAPI *p_get)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR *);
+static BOOL (WINAPI *p_rem)(HWND, SUBCLASSPROC, UINT_PTR);
+static LRESULT (WINAPI *p_def)(HWND, UINT, WPARAM, LPARAM);
+#define SetWindowSubclass skin::p_set
+#define GetWindowSubclass skin::p_get
+#define RemoveWindowSubclass skin::p_rem
+#define DefSubclassProc skin::p_def
+static bool load_subclass() {
+    HMODULE m = LoadLibraryW(L"comctl32.dll"); if (!m) return false;
+    p_set = (decltype(p_set))(void *)GetProcAddress(m, (LPCSTR)410); p_get = (decltype(p_get))(void *)GetProcAddress(m, (LPCSTR)411);
+    p_rem = (decltype(p_rem))(void *)GetProcAddress(m, (LPCSTR)412); p_def = (decltype(p_def))(void *)GetProcAddress(m, (LPCSTR)413);
+    return p_set && p_get && p_rem && p_def;
+}
 enum { T_WOOD, T_DARK, T_PAPER, T_FRAME, T_BTN, T_TAB, T_CHECK, T_CAP, T_TITLE, T_BANNER, T_LOGO, T_N };
 struct Tex { HBITMAP bmp = nullptr; HDC dc = nullptr; int w = 0, h = 0; BYTE *px = nullptr; };
 static Tex g_t[T_N];
@@ -50,6 +66,7 @@ static bool ready() {
     if (g_ready) return true;
     if (g_failed) return false;
     g_failed = true;
+    if (!load_subclass()) return false;
     ULONG_PTR tok; Gdiplus::GdiplusStartupInput in;
     if (Gdiplus::GdiplusStartup(&tok, &in, nullptr) != Gdiplus::Ok) return false;
     for (int i = 0; i < T_N; i++) if (!load_tex(g_t[i], IDR_SKIN0 + i) && i < T_BANNER) return false;
