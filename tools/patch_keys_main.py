@@ -18,6 +18,12 @@ NEW = [  # владелец 2026-11-18: «добавь в кнопки по де
     ("Торговец: продать (vendor sell)", "msg vendor sell"),
     ("Торговец: купить (vendor buy)", "msg vendor buy"),
     ("Открыть банк (bank)", "msg bank"),
+    # владелец 2026-12-22: «добавим еще несколько клавишь в команды по умолчанию»: запомнить ванд 1–5, ванд на последнюю
+    # цель, ванд на себя, ванд 1 на руну. Ожидание цели — до использования, как в «Рекол по руне»; руна — «Запомнить руну (run)»
+    *[(f"Запомнить ванд {i} (wand{i})", f"addobject wand{i}") for i in range(1, 6)],
+    *[(f"Ванд {i} — на последнюю цель", f"waittargetlast; useobject wand{i}") for i in range(1, 6)],
+    *[(f"Ванд {i} — на себя", f"waittargetself; useobject wand{i}") for i in range(1, 6)],
+    ("Ванд 1 — на руну (run)", "waittargetobject run; useobject wand1"),
 ]
 K_MAIN_RVA = 0x6d462f40 - 0x6d380000   # адреса ниже — из UOPlus.dll v70 (ImageBase 0x6d380000)
 COUNT = 57
