@@ -2,7 +2,7 @@
  "name": "UO+",
  "version": 82,
  "released": "2026-12-22",
- "notes": "В лесном стиле — карта, сетка и окно лута, панель запасов, полоски таймеров. Доработаны тела персонажей (мужское и женское), цвет кожи прежний",
+ "notes": "В лесном стиле — карта, сетка и окно лута, панель запасов, полоски таймеров. Доработаны тела персонажей, новые причёски, бороды и усы; цвет кожи и волос прежний",
  "files": [
   {
    "path": "UOPlus.dll",
@@ -26,8 +26,8 @@
   {
    "path": "verdata.mul",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata.mul",
-   "size": 27725008,
-   "sha256": "2a2f50665d5637ed218a9417c634eab5ca7f7ed3dec7eb0a5c4d59c83ad9ce54"
+   "size": 27799192,
+   "sha256": "6c708cb7d06adefdc3123390ba85e1de696851132175fe2d3ae00a637fbc6313"
   },
   {
    "path": "UOPlus_Play.exe",
@@ -38,8 +38,8 @@
   {
    "path": "verdata_nopenki.mul",
    "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata_nopenki.mul",
-   "size": 27626800,
-   "sha256": "7d03ab21892c1ed9073562269259c0ffa817675861e8ed749686e105a1d6e7be",
+   "size": 27700984,
+   "sha256": "ebbc71a405c17cb80ae39e7aae8e342a26f78323e054a0ea062e930b70fb37ff",
    "option": "nopenki"
   }
  ]
