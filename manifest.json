@@ -1,8 +1,8 @@
 {
   "name": "UO+",
-  "version": 79,
-  "released": "2026-11-18",
-  "notes": "В окне клавиш новые готовые команды: питомцы (all come / guard / stop / kill), торговец (vendor sell / buy), банк",
+  "version": 80,
+  "released": "2026-12-22",
+  "notes": "Новый лесной вид окон: рамы из корней с плющом, деревянные кнопки с эффектом нажатия, новый рюкзак, сундук, компас, экран создания персонажа",
   "files": [
     {
       "path": "UOPlus.dll",
@@ -13,15 +13,15 @@
     {
       "path": "zlib1.dll",
       "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/UOPlus.dll",
-      "size": 2070286,
-      "sha256": "a49221671ca7c1e0497a8606a549519418bab007f837c3f1a18d1f1783d2d404",
+      "size": 2100736,
+      "sha256": "683429e1e037a5464016f2b2b8a6e79e078d99a071f87651236b3ae7523fce5f",
       "only_if_ours": true
     },
     {
       "path": "verdata.mul",
       "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata.mul",
-      "size": 24658544,
-      "sha256": "26809454ea0d9a8b107ca176c9c6ac0b661a4c6c2273eb246d24a3e82a3584f9"
+      "size": 27684340,
+      "sha256": "d5617dda6cd64a84a63221a3b4822ef98bd50abd077e9e1d06416feca562c614"
     },
     {
       "path": "UOPlus_Play.exe",
@@ -32,8 +32,8 @@
     {
       "path": "verdata_nopenki.mul",
       "url": "https://raw.githubusercontent.com/supportg4s-art/UO_plus/main/files/verdata_nopenki.mul",
-      "size": 24560336,
-      "sha256": "612d22f853687f0216bb0cda651f2b24ce1699dc3bde15e72cf05fd9ee4f8368",
+      "size": 27586132,
+      "sha256": "a740f8e13647bfad321f6500266a2ebc673304fcf55387683623af37038800bd",
       "option": "nopenki"
     }
   ]
